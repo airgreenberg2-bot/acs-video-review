@@ -436,7 +436,8 @@
     }
 
     async function decryptUrl(url, key) {
-      const res = await fetch(url);
+      const sep = url.includes("?") ? "&" : "?";
+      const res = await fetch(url + sep + "v=my0fqt5v", { cache: "no-store" });
       if (!res.ok) throw new Error("Failed to fetch " + url);
       const buf = new Uint8Array(await res.arrayBuffer());
       const iv = buf.slice(0, 12);
@@ -449,7 +450,7 @@
       unlockBtn.disabled = true;
       unlockBtn.textContent = "Decrypting…";
       try {
-        const meta = await (await fetch("crypto.json")).json();
+        const meta = await (await fetch("crypto.json?v=my0fqt5v", { cache: "no-store" })).json();
         const key = await deriveKey(password, meta.salt, meta.iterations);
         const plainBuf = await decryptUrl("enc/manifest.enc", key);
         const manifest = JSON.parse(new TextDecoder().decode(plainBuf));
