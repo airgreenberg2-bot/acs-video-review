@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#122B56"/>
+      <stop offset="100%" stop-color="#061022"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#EF3B32"/>
+      <stop offset="55%" stop-color="#EF3B32"/>
+      <stop offset="55.1%" stop-color="#63BBF7"/>
+      <stop offset="100%" stop-color="#63BBF7"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#bg)"/>
+  <rect x="3" y="3" width="58" height="58" rx="11" fill="none" stroke="#63BBF7" stroke-width="2" opacity="0.45"/>
+  <!-- Sweeping ACS red & sky-blue social ribbon -->
+  <path d="M6 46 Q32 36 58 43 L58 51 Q32 44 6 54 Z" fill="url(#ribbon)"/>
+  <!-- Crisp geometric ACS mark -->
+  <text x="32" y="33" text-anchor="middle" font-family="Montserrat, -apple-system, BlinkMacSystemFont, sans-serif" font-weight="900" font-size="22" letter-spacing="0.5" fill="#FFFFFF">ACS</text>
+</svg>
