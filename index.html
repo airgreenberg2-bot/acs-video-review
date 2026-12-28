@@ -1215,9 +1215,47 @@
     const saved = sessionStorage.getItem("acs_hub_pw_v2");
     if (saved) unlock(saved);
   </script>
-<script id="hhcp-usage-beacon">
+<style id="hhcp-cta-styles">
+    .hhcp-end-cta {
+      position: absolute; inset: 0; bottom: 52px; z-index: 12;
+      display: flex; align-items: flex-end; justify-content: center;
+      padding: 18px; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .hhcp-end-cta.hidden { display: none; }
+    .hhcp-end-cta.ended {
+      align-items: center;
+      background: rgba(6, 9, 15, 0.74);
+      backdrop-filter: blur(4px);
+    }
+    .hhcp-end-cta-card {
+      pointer-events: auto;
+      display: flex; flex-direction: column; align-items: center; gap: 7px;
+      background: rgba(10, 13, 20, 0.92);
+      border: 1.5px solid var(--primary, #D4AF6A);
+      border-radius: 12px; padding: 12px 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+    }
+    .hhcp-end-cta-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--primary, #D4AF6A); color: #080a0f;
+      text-decoration: none; font-family: "Montserrat", sans-serif;
+      font-size: 13px; font-weight: 900; letter-spacing: 0.12em;
+      text-transform: uppercase; padding: 10px 22px; border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+    .hhcp-end-cta-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .hhcp-end-cta-host { font-size: 11px; color: #adb6c4; letter-spacing: 0.03em; }
+    .hhcp-end-cta-replay {
+      background: transparent; border: 1px solid rgba(255,255,255,0.24);
+      color: #f8fafc; border-radius: 6px; padding: 4px 11px;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .hhcp-end-cta-replay.hidden { display: none; }
+  </style>
+  <script id="hhcp-usage-beacon">
   (function () {
     var WS = "acs";
+    var CTA_CFG = {"label":"Contact Us","defaultUrl":"https://theairconditioningspecialist.com/contact-us/","rules":[{"match":"clark","url":"https://www.clarkheatingandcooling.com/contact-us/"},{"match":"david taylor|dthvac","url":"https://dthvac.com/contact-us/"},{"match":"jake","url":"https://jakesac.com/contact-us/"}]};
     var ENDPOINT = "https://video.hhcpblog.com/api/beacon";
     var unlocked = false;
     var recentPlays = {};
@@ -1232,15 +1270,71 @@
         }).catch(function () {});
       } catch (_) {}
     }
+    function resolveCtaUrl(meta) {
+      var hay = ((meta.title || "") + " " + (meta.projectId || "") + " " + (meta.loc || "")).toLowerCase();
+      for (var i = 0; i < CTA_CFG.rules.length; i++) {
+        if (new RegExp(CTA_CFG.rules[i].match, "i").test(hay)) return CTA_CFG.rules[i].url;
+      }
+      return CTA_CFG.defaultUrl;
+    }
     function cardMeta(el) {
       var card = el && el.closest ? el.closest(".card") : null;
       var titleEl = card ? card.querySelector(".card-title") : null;
       var title = titleEl ? titleEl.textContent.trim() : "";
+      var locEl = card ? card.querySelector(".card-loc") : null;
+      var loc = locEl ? locEl.textContent.trim() : "";
       var box = card ? card.querySelector(".media-box") : null;
       var id = (box && box.id ? box.id.replace(/^box-/, "") : "") || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       var mbMatch = card ? (card.textContent || "").match(/(\d+(?:\.\d+)?)\s*MB/i) : null;
       var bytes = mbMatch ? Math.round(parseFloat(mbMatch[1]) * 1048576) : undefined;
-      return { projectId: id || undefined, title: title || id || "video", bytes: bytes };
+      return { projectId: id || undefined, title: title || id || "video", loc: loc, bytes: bytes, box: box };
+    }
+    function attachHubEndCta(vid) {
+      if (!vid || vid.dataset.hhcpCtaBound === "1") return;
+      var meta = cardMeta(vid);
+      var hostBox = meta.box || vid.parentElement;
+      if (!hostBox) return;
+      vid.dataset.hhcpCtaBound = "1";
+      var url = resolveCtaUrl(meta);
+      var hostLabel = url;
+      try { hostLabel = new URL(url).hostname.replace(/^www\./, ""); } catch (_) {}
+      var ov = document.createElement("div");
+      ov.className = "hhcp-end-cta hidden";
+      ov.innerHTML =
+        '<div class="hhcp-end-cta-card">' +
+          '<a class="hhcp-end-cta-btn" href="' + url.replace(/"/g, "&quot;") + '" target="_blank" rel="noopener noreferrer">' +
+            '<span>' + CTA_CFG.label + '</span><span>→</span>' +
+          '</a>' +
+          '<div class="hhcp-end-cta-host">' + hostLabel + '</div>' +
+          '<button type="button" class="hhcp-end-cta-replay hidden">↺ Replay</button>' +
+        '</div>';
+      ov.querySelector(".hhcp-end-cta-btn").addEventListener("click", function (e) {
+        e.stopPropagation();
+        send({ type: "hub_cta_click", projectId: meta.projectId, detail: CTA_CFG.label + " -> " + url });
+      });
+      var replayBtn = ov.querySelector(".hhcp-end-cta-replay");
+      replayBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        ov.classList.add("hidden");
+        ov.classList.remove("ended");
+        replayBtn.classList.add("hidden");
+        vid.currentTime = 0;
+        vid.play().catch(function () {});
+      });
+      hostBox.style.position = "relative";
+      hostBox.appendChild(ov);
+      function sync() {
+        var dur = vid.duration;
+        if (!isFinite(dur) || dur <= 0) return;
+        var rem = dur - vid.currentTime;
+        var show = rem <= 3.6 || vid.ended;
+        ov.classList.toggle("hidden", !show);
+        ov.classList.toggle("ended", !!vid.ended);
+        replayBtn.classList.toggle("hidden", !vid.ended);
+      }
+      vid.addEventListener("timeupdate", sync);
+      vid.addEventListener("ended", sync);
+      vid.addEventListener("seeked", sync);
     }
     function trackPlay(meta) {
       var key = meta.projectId || meta.title;
@@ -1272,6 +1366,7 @@
     document.addEventListener("click", function (e) {
       var t = e.target;
       if (!t || !t.closest) return;
+      if (t.closest(".hhcp-end-cta")) return;
       var box = t.closest(".media-box");
       if (box && !box.querySelector("video")) {
         trackPlay(cardMeta(box));
@@ -1293,6 +1388,7 @@
     document.addEventListener("play", function (e) {
       var vid = e.target;
       if (!vid || vid.tagName !== "VIDEO") return;
+      attachHubEndCta(vid);
       var m = cardMeta(vid);
       if (m.projectId || m.title) trackPlay(m);
     }, true);
